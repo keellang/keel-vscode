@@ -1,0 +1,231 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Keel",
+  "scopeName": "source.keel",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#quoted-operators" },
+    { "include": "#numbers" },
+    { "include": "#macros" },
+    { "include": "#keywords" },
+    { "include": "#constants" },
+    { "include": "#variants" },
+    { "include": "#effects" },
+    { "include": "#types" },
+    { "include": "#builtins" },
+    { "include": "#functions" },
+    { "include": "#operators" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.documentation.keel",
+          "match": "///.*$"
+        },
+        {
+          "name": "comment.line.double-slash.keel",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.documentation.keel",
+          "begin": "/\\*\\*(?!/)",
+          "end": "\\*/",
+          "patterns": [
+            { "include": "#block-comment-nested" }
+          ]
+        },
+        {
+          "include": "#block-comment-nested"
+        }
+      ]
+    },
+    "block-comment-nested": {
+      "name": "comment.block.keel",
+      "begin": "/\\*",
+      "end": "\\*/",
+      "patterns": [
+        { "include": "#block-comment-nested" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.keel",
+          "begin": "\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.keel" }
+          },
+          "end": "\"|(?=$)",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.keel" }
+          },
+          "patterns": [
+            {
+              "name": "constant.character.escape.keel",
+              "match": "\\\\[nt\"\\\\]"
+            },
+            {
+              "name": "invalid.illegal.escape.keel",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+    "quoted-operators": {
+      "patterns": [
+        {
+          "name": "entity.name.operator.keel",
+          "match": "`[^`\\n]+`"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.integer.hexadecimal.keel",
+          "match": "\\b0[xX][0-9a-fA-F](?:_?[0-9a-fA-F])*\\b"
+        },
+        {
+          "name": "constant.numeric.integer.binary.keel",
+          "match": "\\b0[bB][01](?:_?[01])*\\b"
+        },
+        {
+          "name": "constant.numeric.integer.octal.keel",
+          "match": "\\b0[oO][0-7](?:_?[0-7])*\\b"
+        },
+        {
+          "name": "constant.numeric.float.keel",
+          "match": "\\b[0-9](?:_?[0-9])*\\.[0-9](?:_?[0-9])*\\b"
+        },
+        {
+          "name": "constant.numeric.integer.decimal.keel",
+          "match": "\\b[0-9](?:_?[0-9])*\\b"
+        }
+      ]
+    },
+    "macros": {
+      "patterns": [
+        {
+          "name": "variable.other.macro.keel",
+          "match": "\\$[A-Za-z_][A-Za-z0-9_]*"
+        },
+        {
+          "match": "\\b([A-Za-z_][A-Za-z0-9_]*)(!)(?=\\s*[\\(\\[\\{])",
+          "captures": {
+            "1": { "name": "entity.name.function.macro.keel" },
+            "2": { "name": "punctuation.macro.keel" }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.ce.keel",
+          "match": "\\b(?:let|do|return)!(?=\\s|$)"
+        },
+        {
+          "match": "\\b(let)\\s+(rec)(?=\\s+[A-Za-z_$])",
+          "captures": {
+            "1": { "name": "keyword.control.keel" },
+            "2": { "name": "keyword.other.declaration.keel" }
+          }
+        },
+        {
+          "name": "keyword.control.keel",
+          "match": "\\b(?:if|else|match|for|while|loop|break|continue|return|use|let)\\b"
+        },
+        {
+          "name": "keyword.other.declaration.keel",
+          "match": "\\b(?:package|module|import|as|version|pub|internal|unsafe|infix|fn|const|pattern|macro|enum|class|mut|interface|extension|witness|operator|constraint|where|using|dependsOn|scoped|once|unique)\\b"
+        },
+        {
+          "name": "keyword.other.record.keel",
+          "match": "\\brecord(?=\\s*(?:\\{|[A-Z]))"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.keel",
+          "match": "\\b(?:true|false|unit)\\b"
+        },
+        {
+          "name": "variable.language.self.keel",
+          "match": "\\bself\\b"
+        }
+      ]
+    },
+    "variants": {
+      "patterns": [
+        {
+          "name": "entity.name.tag.variant.keel",
+          "match": "(?<=\\.)[A-Z][A-Za-z0-9_]*\\b"
+        }
+      ]
+    },
+    "effects": {
+      "patterns": [
+        {
+          "name": "storage.modifier.effect.keel",
+          "match": "~Escapable\\b|\\b(?:IO|Async|Mut|Effect|Escapable|Shareable|Data|Send|Sync|ReadSync|FreezeSync)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "support.type.builtin.keel",
+          "match": "\\b(?:Unit|Bool|Int|Float|String|Range|Never|Any|List|Option|Result|Set|Map|Bytes|ByteBuf|ByteSlice|BytePool|HashState|MutList|MutSet|MutMap|Eq|Hashable|HashBuilder|DefaultHash|DeterministicHash|FxHash|XxHash|TotalFloatEq|TotalFloatHash|Failure|Atomic|Mutex|MutexGuard|RwLock|RwLockReadGuard|RwLockWriteGuard|Arc|Rc|Task|LocalTask|LocalDispatcher|ThreadPoolDispatcher|TestFifoDispatcher|CpuPool)\\b"
+        },
+        {
+          "name": "entity.name.type.keel",
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.keel",
+          "match": "\\b(?:dbg|trace|panic|recover|defer|freeze|ignore|with_slice|ref_eq|union|async|result|option|filter|seq|par|on|with_dispatcher)\\b"
+        }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "match": "\\b([a-z_][A-Za-z0-9_]*)(?=\\s*(?:\\[[^\\]]*\\]\\s*)?\\()",
+          "captures": {
+            "1": { "name": "entity.name.function.keel" }
+          }
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.keel",
+          "match": "\\|>|->|=>|<-|::|\\.\\.<|\\.\\.|:=|&&|\\|\\||==|!=|<=|>=|>>>|>>|<<|[+\\-*/%<>=&|^~!?]"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.separator.keel",
+          "match": "[,;:\\.]"
+        },
+        {
+          "name": "punctuation.brackets.keel",
+          "match": "[\\(\\)\\[\\]\\{\\}]"
+        }
+      ]
+    }
+  }
+}
