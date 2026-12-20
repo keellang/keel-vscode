@@ -6,7 +6,7 @@
 - Added `Keel: Restart Language Server` command (`keel.restartLsp`), `keel.lsp.enabled`, and `keel.lsp.trace.server` settings.
 - Added graceful missing-binary notification (keeps TextMate syntax highlighting active when `keel` is not on `PATH`).
 - Added esbuild bundling, `.vsix` packaging scripts, live `keel lsp` JSON-RPC smoke test, and GitHub Actions CI/marketplace publishing workflow.
-- Aligned extension publisher ID to `keellang` (`keellang.keel-lang`) for Visual Studio Marketplace and Open VSX.
+- Aligned extension publisher ID to `keellang` (`keellang.keel-lang`) for Open VSX Registry.
 
 ## 1.0.0 — 2026-12-20
 

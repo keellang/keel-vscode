@@ -4,9 +4,8 @@ TextMate syntax highlighting, bracket/comment configuration, and built-in Langua
 
 ## Install
 
-- **Visual Studio Marketplace:** search for **Keel Language** (`keellang.keel-lang`)
 - **Open VSX Registry (Cursor, Windsurf, VSCodium, etc.):** search for **Keel Language** (`keellang.keel-lang`)
-- **From a local `.vsix`:**
+- **VS Code / local `.vsix`:** download the `.vsix` from [GitHub Releases](https://github.com/keellang/keel-vscode/releases) or package locally:
 
 ```sh
 npm ci
@@ -47,14 +46,13 @@ KEEL_BIN=/path/to/keel npm run test:lsp
 npm run package
 ```
 
-To publish manually to both marketplaces (requires `VSCE_PAT` and `OVSX_PAT`):
+To publish manually to Open VSX (requires `OVSX_PAT` and the `keellang` namespace):
 
 ```sh
-npx @vscode/vsce publish --packagePath keel-lang-1.1.0.vsix -p "$VSCE_PAT"
 npx ovsx publish keel-lang-1.1.0.vsix -p "$OVSX_PAT"
 ```
 
-Pushing a `v*` tag (e.g. `v1.1.0`) also runs `.github/workflows/ci-publish.yml`, which builds the `.vsix`, attaches it to a GitHub Release, and publishes to Visual Studio Marketplace and Open VSX when `VSCE_PAT` and `OVSX_PAT` repository secrets are configured.
+Pushing a `v*` tag (e.g. `v1.1.0`) also runs `.github/workflows/ci-publish.yml`, which builds the `.vsix`, attaches it to a GitHub Release, and publishes to Open VSX when the `OVSX_PAT` repository secret is configured.
 
 ## License
 
