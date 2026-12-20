@@ -39,11 +39,10 @@ jobs:
           name: keel-lang-vsix
           path: "*.vsix"
 
-      - name: Publish GitHub Release & Marketplaces on tag
+      - name: Publish GitHub Release & Open VSX on tag
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
           VSIX=$(ls -1 *.vsix | head -n 1)
@@ -53,12 +52,6 @@ jobs:
             gh release upload "${GITHUB_REF_NAME}" "$VSIX" --clobber
           else
             gh release create "${GITHUB_REF_NAME}" "$VSIX" --generate-notes --title "Keel VS Code Extension ${GITHUB_REF_NAME}"
-          fi
-
-          if [ -n "${VSCE_PAT}" ]; then
-            npx @vscode/vsce publish --packagePath "$VSIX" -p "${VSCE_PAT}"
-          else
-            echo "::warning::VSCE_PAT secret is not set; skipped Visual Studio Marketplace publish."
           fi
 
           if [ -n "${OVSX_PAT}" ]; then
