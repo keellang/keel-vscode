@@ -1,6 +1,6 @@
 # Keel Language Support for VS Code & Cursor
 
-TextMate syntax highlighting, bracket/comment configuration, and built-in Language Server (`keel lsp` / `keel --lsp`) integration for [Keel](https://github.com/phillui-37/keel-lang) (`.keel`).
+TextMate syntax highlighting, bracket/comment configuration, and built-in Language Server (`keel lsp` / `keel --lsp`) integration for [Keel](https://github.com/keellang/keel-lang) (`.keel`).
 
 ## Local Install
 
