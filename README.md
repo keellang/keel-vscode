@@ -10,9 +10,9 @@ TextMate syntax highlighting, bracket/comment configuration, built-in Language S
 ```sh
 npm ci
 npm run package
-code --install-extension keel-lang-1.1.0.vsix
+code --install-extension keel-lang-1.2.0.vsix
 # or for Cursor:
-cursor --install-extension keel-lang-1.1.0.vsix
+cursor --install-extension keel-lang-1.2.0.vsix
 ```
 
 ## Language Server (`keel lsp`)
@@ -31,8 +31,11 @@ If `keel` is not yet installed on your `PATH`, syntax highlighting remains activ
 
 ### Settings & Commands
 
+- `keel.compiler.path` (default `""`): Path to the `keel` compiler executable used for native debug builds and bundled `keel lsp` fallback (supports `${workspaceFolder}`).
 - `keel.lsp.enabled` (default `true`): Enable or disable the Keel Language Server.
-- `keel.lsp.path` (default `"keel"`): Path to the `keel` executable launched as `keel lsp` (supports `${workspaceFolder}`).
+- `keel.lsp.mode` (default `"auto"`): Launch mode — `"auto"` prefers standalone `keel-lsp` (or infers from `keel.lsp.path`) and falls back to `keel lsp`; `"standalone"` runs `keel-lsp` directly without a `lsp` subcommand; `"keel-cli"` runs `<keel> lsp`.
+- `keel.lsp.path` (default `""`): Path to the Language Server executable (`keel-lsp` or `keel`; leave empty for auto-detection, supports `${workspaceFolder}`).
+- `keel.lsp.args` (default `[]`): Optional extra arguments passed to standalone `keel-lsp` (leave empty for bundled `keel lsp`).
 - `keel.lsp.trace.server` (default `"off"`): Trace LSP JSON-RPC messages (`"off"`, `"messages"`, `"verbose"`).
 - **Command Palette:** `Keel: Restart Language Server` (`keel.restartLsp`).
 
@@ -72,16 +75,18 @@ Set breakpoints in `.keel` files and press **F5**, or add a `launch.json` config
 ```sh
 npm ci
 npm run typecheck
-npm run test:debug
+npm test
 npm run build
 KEEL_BIN=/path/to/keel npm run test:lsp
+# or for standalone keel-lsp:
+KEEL_LSP_BIN=/path/to/keel-lsp npm run test:lsp
 npm run package
 ```
 
 To publish manually to Open VSX (requires `OVSX_PAT` and the `keellang` namespace):
 
 ```sh
-npx ovsx publish keel-lang-1.1.0.vsix -p "$OVSX_PAT"
+npx ovsx publish keel-lang-1.2.0.vsix -p "$OVSX_PAT"
 ```
 
 Merging a commit to `main` with a new `package.json` `version` (or pushing a matching `v*` tag / running `workflow_dispatch`) runs `.github/workflows/ci-publish.yml`, which verifies the extension, checks Open VSX for that version, publishes the `.vsix` to Open VSX when `OVSX_PAT` is configured, and creates the matching `v<version>` GitHub Release. Pushes to `main` whose version is already published on Open VSX skip publishing cleanly.

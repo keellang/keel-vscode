@@ -2,7 +2,7 @@
   "name": "keel-lang",
   "displayName": "Keel Language",
   "description": "Syntax highlighting, language configuration, Language Server (keel lsp), and native debugger support for Keel (.keel).",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "keellang",
   "icon": "icon.png",
   "galleryBanner": {
@@ -185,15 +185,38 @@
     "configuration": {
       "title": "Keel",
       "properties": {
+        "keel.compiler.path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the Keel compiler executable (`keel`) used for native debug builds and bundled `keel lsp` fallback. Supports `${workspaceFolder}`."
+        },
         "keel.lsp.enabled": {
           "type": "boolean",
           "default": true,
-          "description": "Enable the Keel Language Server (keel lsp)."
+          "description": "Enable the Keel Language Server (`keel-lsp` or `keel lsp`)."
+        },
+        "keel.lsp.mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "standalone",
+            "keel-cli"
+          ],
+          "default": "auto",
+          "description": "How to launch the Language Server: `auto` prefers standalone `keel-lsp` (or infers from `keel.lsp.path`) and falls back to `keel lsp`; `standalone` runs `keel-lsp` directly; `keel-cli` runs `<keel> lsp`."
         },
         "keel.lsp.path": {
           "type": "string",
-          "default": "keel",
-          "description": "Path to the Keel compiler executable launched as `keel lsp`. Supports `${workspaceFolder}`."
+          "default": "",
+          "description": "Path to the Language Server executable (`keel-lsp` or `keel`). Leave empty to auto-detect `keel-lsp` on PATH and fall back to `keel.compiler.path` / `keel`. Supports `${workspaceFolder}`."
+        },
+        "keel.lsp.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Optional extra command-line arguments passed to the Language Server executable (for standalone `keel-lsp`; leave empty for bundled `keel lsp`)."
         },
         "keel.lsp.trace.server": {
           "type": "string",
@@ -222,7 +245,7 @@
         "keel.debug.keelPath": {
           "type": "string",
           "default": "",
-          "description": "Optional path to the Keel compiler for debug builds (falls back to `keel.lsp.path`). Supports `${workspaceFolder}`."
+          "description": "Optional path to the Keel compiler for debug builds (falls back to `keel.compiler.path`, then non-standalone `keel.lsp.path`, then `keel`). Supports `${workspaceFolder}`."
         },
         "keel.debug.lldbDapPath": {
           "type": "string",
@@ -253,8 +276,9 @@
     "vscode:prepublish": "npm run build",
     "package": "npm run typecheck && npm run build && vsce package",
     "test:lsp": "node scripts/smoke-lsp.mjs",
+    "test:lsp-config": "node scripts/test-lsp-config.mjs",
     "test:debug": "node scripts/test-debug.mjs",
-    "test": "npm run test:debug"
+    "test": "npm run test:debug && npm run test:lsp-config"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
