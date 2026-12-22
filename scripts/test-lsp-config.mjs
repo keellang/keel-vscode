@@ -151,7 +151,7 @@ try {
 
   test("package.json declares decoupled LSP/compiler settings for 1.2.0", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-    assert.equal(pkg.version, "1.2.0");
+    assert.equal(pkg.version, "1.2.1");
     const props = pkg.contributes.configuration.properties;
     assert.ok(props["keel.compiler.path"]);
     assert.deepEqual(props["keel.lsp.mode"].enum, ["auto", "standalone", "keel-cli"]);
