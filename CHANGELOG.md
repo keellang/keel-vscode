@@ -1,4 +1,9 @@
-# Changelog
+﻿# Changelog
+
+## Unreleased
+
+- Added platform-aware native debugger support (`type: "keel"` and `keel` breakpoints) for macOS, Linux, and Windows, compiling `keel.toml` projects or standalone `.keel` files with `-g` and launching via CodeLLDB, `lldb-dap`, GDB DAP, `cppdbg`, or `cppvsdbg`.
+- Added `keel.debug.*` configuration settings (`backend`, `keelPath`, `lldbDapPath`, `gdbPath`, `buildOutputDir`, `stopOnEntry`) and debugger unit tests (`npm run test:debug`).
 
 ## 1.1.0 — 2026-12-20
 
