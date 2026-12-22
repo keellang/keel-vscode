@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build-and-package:
     runs-on: ubuntu-latest
@@ -42,23 +46,51 @@ jobs:
           name: keel-lang-vsix
           path: "*.vsix"
 
-      - name: Publish GitHub Release & Open VSX on tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish new version to Open VSX & GitHub Release
+        if: (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
-          VSIX=$(ls -1 *.vsix | head -n 1)
-          echo "Packaged: $VSIX"
+          set -euo pipefail
 
-          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
-            gh release upload "${GITHUB_REF_NAME}" "$VSIX" --clobber
-          else
-            gh release create "${GITHUB_REF_NAME}" "$VSIX" --generate-notes --title "Keel VS Code Extension ${GITHUB_REF_NAME}"
+          PUBLISHER=$(node -p "require('./package.json').publisher")
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+          VSIX=$(ls -1 *.vsix | head -n 1)
+          echo "Packaged: ${VSIX} (${PUBLISHER}.${NAME}@${VERSION})"
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]] && [[ "${GITHUB_REF_NAME}" != "${TAG}" ]]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${VERSION} (expected ${TAG})."
+            exit 1
           fi
 
-          if [ -n "${OVSX_PAT}" ]; then
-            npx ovsx publish "$VSIX" -p "${OVSX_PAT}"
+          HTTP_STATUS=$(curl -sS -o /dev/null -w "%{http_code}" "https://open-vsx.org/api/${PUBLISHER}/${NAME}/${VERSION}")
+          echo "Open VSX check for ${PUBLISHER}.${NAME}@${VERSION}: HTTP ${HTTP_STATUS}"
+
+          PUBLISHED_OVSX=0
+          if [ "${HTTP_STATUS}" = "200" ]; then
+            echo "Version ${VERSION} is already published on Open VSX; skipping Open VSX publish."
+          elif [ "${HTTP_STATUS}" = "404" ]; then
+            if [ -n "${OVSX_PAT:-}" ]; then
+              npx ovsx publish "$VSIX" -p "${OVSX_PAT}"
+              PUBLISHED_OVSX=1
+            else
+              echo "::error::OVSX_PAT secret is not set; cannot publish ${VERSION} to Open VSX."
+              exit 1
+            fi
           else
-            echo "::warning::OVSX_PAT secret is not set; skipped Open VSX publish."
+            echo "::error::Unexpected HTTP ${HTTP_STATUS} querying Open VSX for ${PUBLISHER}.${NAME}@${VERSION}."
+            exit 1
+          fi
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]] || [ "${PUBLISHED_OVSX}" = "1" ]; then
+              gh release upload "${TAG}" "$VSIX" --clobber
+            else
+              echo "GitHub Release ${TAG} already exists; skipping upload."
+            fi
+          else
+            gh release create "${TAG}" "$VSIX" --target "${GITHUB_SHA}" --generate-notes --title "Keel VS Code Extension ${TAG}"
           fi
