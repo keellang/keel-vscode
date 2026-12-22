@@ -1,4 +1,4 @@
-name: CI & Marketplace Publish
+﻿name: CI & Marketplace Publish
 
 on:
   push:
@@ -26,6 +26,9 @@ jobs:
 
       - name: Typecheck
         run: npm run typecheck
+
+      - name: Debugger unit tests
+        run: npm run test:debug
 
       - name: Bundle extension
         run: npm run build

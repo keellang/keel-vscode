@@ -1,4 +1,4 @@
-import * as fs from "node:fs";
+﻿import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import {
@@ -7,10 +7,15 @@ import {
   LanguageClientOptions,
   ServerOptions,
 } from "vscode-languageclient/node";
+import {
+  KeelDebugAdapterDescriptorFactory,
+  KeelDebugConfigurationProvider,
+} from "./debug";
 
 let client: LanguageClient | undefined;
 let fileWatcher: vscode.FileSystemWatcher | undefined;
 let outputChannel: vscode.OutputChannel | undefined;
+let debugOutputChannel: vscode.OutputChannel | undefined;
 let missingBinaryWarned = false;
 
 function resolveKeelPath(rawPath: string): string {
@@ -135,7 +140,19 @@ async function stopClient(): Promise<void> {
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   outputChannel = vscode.window.createOutputChannel("Keel Language Server");
-  context.subscriptions.push(outputChannel);
+  debugOutputChannel = vscode.window.createOutputChannel("Keel Debugger");
+  context.subscriptions.push(outputChannel, debugOutputChannel);
+
+  context.subscriptions.push(
+    vscode.debug.registerDebugConfigurationProvider(
+      "keel",
+      new KeelDebugConfigurationProvider(debugOutputChannel)
+    ),
+    vscode.debug.registerDebugAdapterDescriptorFactory(
+      "keel",
+      new KeelDebugAdapterDescriptorFactory()
+    )
+  );
 
   context.subscriptions.push(
     vscode.commands.registerCommand("keel.restartLsp", async () => {

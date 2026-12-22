@@ -1,6 +1,6 @@
-# Keel Language Support for VS Code, Cursor & Open VSX Editors
+﻿# Keel Language Support for VS Code, Cursor & Open VSX Editors
 
-TextMate syntax highlighting, bracket/comment configuration, and built-in Language Server (`keel lsp`) integration for [Keel](https://github.com/keellang/keel) (`.keel`).
+TextMate syntax highlighting, bracket/comment configuration, built-in Language Server (`keel lsp`), and platform-aware native debugger integration for [Keel](https://github.com/keellang/keel) (`.keel`).
 
 ## Install
 
@@ -36,11 +36,43 @@ If `keel` is not yet installed on your `PATH`, syntax highlighting remains activ
 - `keel.lsp.trace.server` (default `"off"`): Trace LSP JSON-RPC messages (`"off"`, `"messages"`, `"verbose"`).
 - **Command Palette:** `Keel: Restart Language Server` (`keel.restartLsp`).
 
+## Native Debugging
+
+Phase 1 provides native debugging for `keel.toml` projects (`keel build -g`) and standalone `.keel` files (`keel --emit-native ... -g --file ...`). WASM debugging is tracked separately.
+
+Set breakpoints in `.keel` files and press **F5**, or add a `launch.json` configuration:
+
+```json
+{
+  "type": "keel",
+  "request": "launch",
+  "name": "Debug Keel",
+  "target": "auto",
+  "program": "${file}",
+  "args": [],
+  "cwd": "${workspaceFolder}",
+  "env": {},
+  "backend": "auto",
+  "stopOnEntry": false
+}
+```
+
+- `target`: `"auto"` (detect enclosing `keel.toml`, otherwise build standalone `.keel` file), `"project"` (require `keel.toml`), or `"file"` (force standalone `.keel` file).
+- `backend`: `"auto"`, `"codelldb"`, `"lldb-dap"`, `"gdb"`, `"cppdbg"`, or `"cppvsdbg"`.
+- Settings: `keel.debug.backend`, `keel.debug.keelPath` (falls back to `keel.lsp.path`), `keel.debug.lldbDapPath`, `keel.debug.gdbPath`, `keel.debug.buildOutputDir`, and `keel.debug.stopOnEntry`.
+
+### Platform Setup
+
+- **macOS (`arm64` / `x86_64`):** `keel ... -g` runs `dsymutil` to produce a sibling `.dSYM` bundle automatically. Install [CodeLLDB](https://open-vsx.org/extension/vadimcn/vscode-lldb) (`vadimcn.vscode-lldb`) or ensure `lldb-dap` is available via Xcode Command Line Tools (`xcrun -f lldb-dap`) or Homebrew LLVM (`brew install llvm`).
+- **Linux (`x86_64` / `arm64`):** `keel ... -g` produces ELF binaries with DWARF 4 debug info. Install CodeLLDB, `lldb-dap` (LLVM), GDB 14+ (`gdb -i=dap`), or Microsoft C/C++ (`ms-vscode.cpptools`) with GDB (`cppdbg`).
+- **Windows (`x86_64`):** Outputs `.exe` automatically. Because `keel -g` emits DWARF 4 debug metadata, prefer CodeLLDB, LLVM `lldb-dap.exe`, or GDB (`gdb` DAP / `cppdbg`). `cppvsdbg` expects PDB/CodeView symbols and will show a warning if used.
+
 ## Development & Publishing
 
 ```sh
 npm ci
 npm run typecheck
+npm run test:debug
 npm run build
 KEEL_BIN=/path/to/keel npm run test:lsp
 npm run package

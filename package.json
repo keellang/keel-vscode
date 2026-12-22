@@ -1,7 +1,7 @@
 {
   "name": "keel-lang",
   "displayName": "Keel Language",
-  "description": "Syntax highlighting, language configuration, and Language Server (keel lsp) support for Keel (.keel).",
+  "description": "Syntax highlighting, language configuration, Language Server (keel lsp), and native debugger support for Keel (.keel).",
   "version": "1.1.0",
   "publisher": "keellang",
   "icon": "icon.png",
@@ -13,19 +13,23 @@
     "vscode": "^1.85.0"
   },
   "categories": [
-    "Programming Languages"
+    "Programming Languages",
+    "Debuggers"
   ],
   "keywords": [
     "keel",
     "keel-lang",
     "lsp",
     "language-server",
+    "debugger",
     "llvm",
     "wasm"
   ],
   "activationEvents": [
     "onLanguage:keel",
-    "workspaceContains:**/keel.toml"
+    "workspaceContains:**/keel.toml",
+    "onDebugInitialConfigurations",
+    "onDebugResolve:keel"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -47,6 +51,128 @@
         "language": "keel",
         "scopeName": "source.keel",
         "path": "./syntaxes/keel.tmLanguage.json"
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "keel"
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "keel",
+        "label": "Keel",
+        "languages": [
+          "keel"
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "request",
+              "name"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to a .keel file or project directory (defaults to the active .keel file or enclosing keel.toml project)."
+              },
+              "target": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "project",
+                  "file"
+                ],
+                "default": "auto",
+                "description": "Build target mode: `auto` detects enclosing `keel.toml` or falls back to standalone `.keel` file; `project` requires `keel.toml`; `file` builds a standalone `.keel` file."
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": [],
+                "description": "Command-line arguments passed to the debugged Keel program."
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory for the debugged Keel program."
+              },
+              "env": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Environment variables for the debugged Keel program."
+              },
+              "stopOnEntry": {
+                "type": "boolean",
+                "default": false,
+                "description": "Automatically pause after launching the program."
+              },
+              "backend": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "lldb-dap",
+                  "codelldb",
+                  "gdb",
+                  "cppdbg",
+                  "cppvsdbg"
+                ],
+                "default": "auto",
+                "description": "Native debugger backend (`auto` picks a platform-appropriate DWARF-capable backend)."
+              },
+              "keelPath": {
+                "type": "string",
+                "description": "Override path to the Keel compiler executable (falls back to `keel.debug.keelPath` then `keel.lsp.path`)."
+              },
+              "buildArgs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": [],
+                "description": "Additional arguments passed to the `keel` debug build command."
+              },
+              "outputPath": {
+                "type": "string",
+                "description": "Explicit path for the compiled native debug binary (`.exe` is appended automatically on Windows)."
+              },
+              "debuggerPath": {
+                "type": "string",
+                "description": "Explicit path to the native debugger executable (`lldb-dap` or `gdb`)."
+              }
+            }
+          }
+        },
+        "initialConfigurations": [
+          {
+            "type": "keel",
+            "request": "launch",
+            "name": "Debug Keel",
+            "target": "auto",
+            "program": "${file}",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "backend": "auto"
+          }
+        ],
+        "configurationSnippets": [
+          {
+            "label": "Keel: Launch Native",
+            "description": "Build a Keel project or .keel file with -g and launch the native debugger",
+            "body": {
+              "type": "keel",
+              "request": "launch",
+              "name": "${1:Debug Keel}",
+              "target": "${2|auto,project,file|}",
+              "program": "${3:${file}}",
+              "args": [],
+              "cwd": "${workspaceFolder}"
+            }
+          }
+        ]
       }
     ],
     "commands": [
@@ -79,6 +205,44 @@
           ],
           "default": "off",
           "description": "Traces the communication between VS Code and the Keel Language Server."
+        },
+        "keel.debug.backend": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "lldb-dap",
+            "codelldb",
+            "gdb",
+            "cppdbg",
+            "cppvsdbg"
+          ],
+          "default": "auto",
+          "description": "Default native debugger backend for Keel debug sessions."
+        },
+        "keel.debug.keelPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to the Keel compiler for debug builds (falls back to `keel.lsp.path`). Supports `${workspaceFolder}`."
+        },
+        "keel.debug.lldbDapPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional explicit path to `lldb-dap` (or `lldb-vscode`). Supports `${workspaceFolder}`."
+        },
+        "keel.debug.gdbPath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional explicit path to `gdb`. Supports `${workspaceFolder}`."
+        },
+        "keel.debug.buildOutputDir": {
+          "type": "string",
+          "default": "",
+          "description": "Optional directory for compiled native debug binaries (defaults to `<projectRoot>/target/debug`). Supports `${workspaceFolder}`."
+        },
+        "keel.debug.stopOnEntry": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically stop at program entry when launching a Keel debug session."
         }
       }
     }
@@ -88,7 +252,9 @@
     "build": "esbuild src/extension.ts --bundle --minify --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --target=node18 --sourcemap",
     "vscode:prepublish": "npm run build",
     "package": "npm run typecheck && npm run build && vsce package",
-    "test:lsp": "node scripts/smoke-lsp.mjs"
+    "test:lsp": "node scripts/smoke-lsp.mjs",
+    "test:debug": "node scripts/test-debug.mjs",
+    "test": "npm run test:debug"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
