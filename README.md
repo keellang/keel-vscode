@@ -10,9 +10,9 @@ TextMate syntax highlighting, bracket/comment configuration, built-in Language S
 ```sh
 npm ci
 npm run package
-code --install-extension keel-lang-1.1.0.vsix
+code --install-extension keel-lang-1.2.0.vsix
 # or for Cursor:
-cursor --install-extension keel-lang-1.1.0.vsix
+cursor --install-extension keel-lang-1.2.0.vsix
 ```
 
 ## Language Server (`keel lsp`)
@@ -86,7 +86,7 @@ npm run package
 To publish manually to Open VSX (requires `OVSX_PAT` and the `keellang` namespace):
 
 ```sh
-npx ovsx publish keel-lang-1.1.0.vsix -p "$OVSX_PAT"
+npx ovsx publish keel-lang-1.2.0.vsix -p "$OVSX_PAT"
 ```
 
 Merging a commit to `main` with a new `package.json` `version` (or pushing a matching `v*` tag / running `workflow_dispatch`) runs `.github/workflows/ci-publish.yml`, which verifies the extension, checks Open VSX for that version, publishes the `.vsix` to Open VSX when `OVSX_PAT` is configured, and creates the matching `v<version>` GitHub Release. Pushes to `main` whose version is already published on Open VSX skip publishing cleanly.

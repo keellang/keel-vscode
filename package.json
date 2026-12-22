@@ -2,7 +2,7 @@
   "name": "keel-lang",
   "displayName": "Keel Language",
   "description": "Syntax highlighting, language configuration, Language Server (keel lsp), and native debugger support for Keel (.keel).",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "keellang",
   "icon": "icon.png",
   "galleryBanner": {
