@@ -84,7 +84,7 @@ To publish manually to Open VSX (requires `OVSX_PAT` and the `keellang` namespac
 npx ovsx publish keel-lang-1.1.0.vsix -p "$OVSX_PAT"
 ```
 
-Pushing a `v*` tag (e.g. `v1.1.0`) also runs `.github/workflows/ci-publish.yml`, which builds the `.vsix`, attaches it to a GitHub Release, and publishes to Open VSX when the `OVSX_PAT` repository secret is configured.
+Merging a commit to `main` with a new `package.json` `version` (or pushing a matching `v*` tag / running `workflow_dispatch`) runs `.github/workflows/ci-publish.yml`, which verifies the extension, checks Open VSX for that version, publishes the `.vsix` to Open VSX when `OVSX_PAT` is configured, and creates the matching `v<version>` GitHub Release. Pushes to `main` whose version is already published on Open VSX skip publishing cleanly.
 
 ## License
 
