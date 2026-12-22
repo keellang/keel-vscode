@@ -31,8 +31,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Debugger unit tests
-        run: npm run test:debug
+      - name: Unit tests
+        run: npm test
 
       - name: Bundle extension
         run: npm run build

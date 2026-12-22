@@ -1,4 +1,5 @@
-﻿import * as fs from "node:fs";
+﻿import { execFileSync } from "node:child_process";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import {
@@ -11,6 +12,7 @@ import {
   KeelDebugAdapterDescriptorFactory,
   KeelDebugConfigurationProvider,
 } from "./debug";
+import { LspLaunchMode, resolveLspLaunch } from "./lspCore";
 
 let client: LanguageClient | undefined;
 let fileWatcher: vscode.FileSystemWatcher | undefined;
@@ -18,13 +20,27 @@ let outputChannel: vscode.OutputChannel | undefined;
 let debugOutputChannel: vscode.OutputChannel | undefined;
 let missingBinaryWarned = false;
 
-function resolveKeelPath(rawPath: string): string {
-  const trimmed = rawPath.trim() || "keel";
-  const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  if (folder && trimmed.includes("${workspaceFolder}")) {
-    return trimmed.replaceAll("${workspaceFolder}", folder);
+function findStandaloneLspOnPath(): string | undefined {
+  const locator = process.platform === "win32" ? "where.exe" : "which";
+  const candidates = process.platform === "win32" ? ["keel-lsp.exe", "keel-lsp"] : ["keel-lsp"];
+  for (const name of candidates) {
+    try {
+      const out = execFileSync(locator, [name], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      });
+      const first = out
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .find(Boolean);
+      if (first) {
+        return first;
+      }
+    } catch {
+      // not found on PATH
+    }
   }
-  return trimmed;
+  return undefined;
 }
 
 function isExplicitPathMissing(command: string): boolean {
@@ -65,19 +81,36 @@ async function startClient(context: vscode.ExtensionContext): Promise<void> {
     return;
   }
 
-  const command = resolveKeelPath(config.get<string>("lsp.path", "keel"));
-  if (isExplicitPathMissing(command)) {
-    outputChannel?.appendLine(`[keel-vscode] Configured executable not found: ${command}`);
-    void warnMissingBinary(command, "file not found");
+  const workspaceFolder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+  const mode = config.get<LspLaunchMode>("lsp.mode", "auto");
+  const rawLspPath = config.get<string>("lsp.path", "");
+  const rawArgs = config.get<string[]>("lsp.args", []);
+  const rawCompilerPath = config.get<string>("compiler.path", "");
+  const standaloneOnPath =
+    mode === "keel-cli" || rawLspPath.trim() ? undefined : findStandaloneLspOnPath();
+
+  const launch = resolveLspLaunch({
+    mode,
+    lspPath: rawLspPath,
+    lspArgs: rawArgs,
+    compilerPath: rawCompilerPath,
+    workspaceFolder,
+    standaloneOnPath,
+    platform:
+      process.platform === "darwin" || process.platform === "win32" ? process.platform : "linux",
+  });
+
+  if (isExplicitPathMissing(launch.command)) {
+    outputChannel?.appendLine(`[keel-vscode] Configured executable not found: ${launch.command}`);
+    void warnMissingBinary(launch.command, "file not found");
     return;
   }
 
-  // `keel lsp` rejects extra arguments (including `--stdio`), so pass `["lsp"]` verbatim.
   const executable: Executable = {
-    command,
-    args: ["lsp"],
+    command: launch.command,
+    args: launch.args,
     options: {
-      cwd: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
+      cwd: workspaceFolder,
     },
   };
 
@@ -108,15 +141,16 @@ async function startClient(context: vscode.ExtensionContext): Promise<void> {
   );
   client = nextClient;
 
+  const cmdLine = [launch.command, ...launch.args].join(" ");
   try {
     await nextClient.start();
     missingBinaryWarned = false;
-    outputChannel?.appendLine(`[keel-vscode] Started \`${command} lsp\`.`);
+    outputChannel?.appendLine(`[keel-vscode] Started ${launch.mode} LSP: \`${cmdLine}\`.`);
   } catch (err) {
     client = undefined;
     const msg = err instanceof Error ? err.message : String(err);
-    outputChannel?.appendLine(`[keel-vscode] Failed to start \`${command} lsp\`: ${msg}`);
-    void warnMissingBinary(command, msg);
+    outputChannel?.appendLine(`[keel-vscode] Failed to start \`${cmdLine}\`: ${msg}`);
+    void warnMissingBinary(launch.command, msg);
   }
 }
 
@@ -167,7 +201,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.workspace.onDidChangeConfiguration(async (event) => {
       if (
         event.affectsConfiguration("keel.lsp.path") ||
-        event.affectsConfiguration("keel.lsp.enabled")
+        event.affectsConfiguration("keel.lsp.mode") ||
+        event.affectsConfiguration("keel.lsp.args") ||
+        event.affectsConfiguration("keel.lsp.enabled") ||
+        event.affectsConfiguration("keel.compiler.path")
       ) {
         missingBinaryWarned = false;
         await stopClient();

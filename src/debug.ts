@@ -13,6 +13,7 @@ import {
   selectBackend,
   translateLaunch,
 } from "./debugCore";
+import { resolveCompilerPath } from "./lspCore";
 
 function currentPlatform(): DebugPlatform {
   if (process.platform === "darwin" || process.platform === "win32") {
@@ -272,11 +273,14 @@ export class KeelDebugConfigurationProvider implements vscode.DebugConfiguration
         },
       });
 
-      const rawKeelPath =
-        (typeof config.keelPath === "string" && config.keelPath.trim()) ||
-        cfg.get<string>("debug.keelPath", "").trim() ||
-        cfg.get<string>("lsp.path", "keel");
-      const keelPath = resolveKeelVariables(rawKeelPath, workspaceFolder, activeFile);
+      const keelPath = resolveCompilerPath({
+        overridePath: typeof config.keelPath === "string" ? config.keelPath : undefined,
+        debugKeelPath: cfg.get<string>("debug.keelPath", ""),
+        compilerPath: cfg.get<string>("compiler.path", ""),
+        lspPath: cfg.get<string>("lsp.path", ""),
+        workspaceFolder,
+        activeFile,
+      });
 
       const requestedBackend =
         (config.backend as RequestedBackend | undefined) ??

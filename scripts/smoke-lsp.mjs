@@ -1,7 +1,9 @@
 import { spawn } from "node:child_process";
 import * as assert from "node:assert/strict";
 
-const keelBin = process.env.KEEL_BIN || "keel";
+const standaloneLspBin = process.env.KEEL_LSP_BIN?.trim();
+const keelBin = standaloneLspBin || process.env.KEEL_BIN || "keel";
+const lspArgs = standaloneLspBin ? [] : ["lsp"];
 
 function encode(msg) {
   const json = JSON.stringify(msg);
@@ -31,7 +33,7 @@ function createReader(stream, onMessage) {
 }
 
 async function main() {
-  const proc = spawn(keelBin, ["lsp"], { stdio: ["pipe", "pipe", "pipe"] });
+  const proc = spawn(keelBin, lspArgs, { stdio: ["pipe", "pipe", "pipe"] });
   let stderr = "";
   proc.stderr.on("data", (d) => {
     stderr += d.toString("utf8");
@@ -115,8 +117,9 @@ async function main() {
 
     const code = await new Promise((resolve) => proc.once("exit", resolve));
     assert.equal(code, 0, `keel lsp exited with ${code}; stderr=${stderr}`);
+    const cmdDisplay = [keelBin, ...lspArgs].join(" ");
     console.log(
-      `PASS smoke-lsp (${keelBin} lsp): server=${init.result.serverInfo.name}, symbols=${symbols.result.length}, notifications=${notifications.length}`
+      `PASS smoke-lsp (${cmdDisplay}): server=${init.result.serverInfo.name}, symbols=${symbols.result.length}, notifications=${notifications.length}`
     );
   } finally {
     if (!proc.killed) {

@@ -31,8 +31,11 @@ If `keel` is not yet installed on your `PATH`, syntax highlighting remains activ
 
 ### Settings & Commands
 
+- `keel.compiler.path` (default `""`): Path to the `keel` compiler executable used for native debug builds and bundled `keel lsp` fallback (supports `${workspaceFolder}`).
 - `keel.lsp.enabled` (default `true`): Enable or disable the Keel Language Server.
-- `keel.lsp.path` (default `"keel"`): Path to the `keel` executable launched as `keel lsp` (supports `${workspaceFolder}`).
+- `keel.lsp.mode` (default `"auto"`): Launch mode — `"auto"` prefers standalone `keel-lsp` (or infers from `keel.lsp.path`) and falls back to `keel lsp`; `"standalone"` runs `keel-lsp` directly without a `lsp` subcommand; `"keel-cli"` runs `<keel> lsp`.
+- `keel.lsp.path` (default `""`): Path to the Language Server executable (`keel-lsp` or `keel`; leave empty for auto-detection, supports `${workspaceFolder}`).
+- `keel.lsp.args` (default `[]`): Optional extra arguments passed to standalone `keel-lsp` (leave empty for bundled `keel lsp`).
 - `keel.lsp.trace.server` (default `"off"`): Trace LSP JSON-RPC messages (`"off"`, `"messages"`, `"verbose"`).
 - **Command Palette:** `Keel: Restart Language Server` (`keel.restartLsp`).
 
@@ -72,9 +75,11 @@ Set breakpoints in `.keel` files and press **F5**, or add a `launch.json` config
 ```sh
 npm ci
 npm run typecheck
-npm run test:debug
+npm test
 npm run build
 KEEL_BIN=/path/to/keel npm run test:lsp
+# or for standalone keel-lsp:
+KEEL_LSP_BIN=/path/to/keel-lsp npm run test:lsp
 npm run package
 ```
 
