@@ -57,8 +57,9 @@ export function resolveFmtCommand(input: ResolveFmtInput = {}): string {
     return findExisting(explicit) ?? resolve(explicit);
   }
 
-  const keelHome = env.KEEL_HOME?.trim() || path.join(homeDir, ".keel");
-  const homeBinary = `${keelHome}/bin/keel-fmt`;
+  const platPath = platform === "win32" ? path.win32 : path.posix;
+  const keelHome = env.KEEL_HOME?.trim() || platPath.join(homeDir, ".keel");
+  const homeBinary = platPath.join(keelHome, "bin", "keel-fmt");
   for (const candidate of executableCandidates(homeBinary, platform)) {
     if (exists(candidate)) return candidate;
   }
@@ -67,7 +68,7 @@ export function resolveFmtCommand(input: ResolveFmtInput = {}): string {
     if (!raw?.trim()) continue;
     const resolved = resolve(raw);
     if (!resolved.includes("/") && !resolved.includes("\\")) continue;
-    const sibling = path.join(path.dirname(resolved), "keel-fmt");
+    const sibling = platPath.join(platPath.dirname(resolved), "keel-fmt");
     for (const candidate of executableCandidates(sibling, platform)) {
       if (exists(candidate)) return candidate;
     }
