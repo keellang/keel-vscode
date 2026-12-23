@@ -13,12 +13,14 @@ import {
   KeelDebugConfigurationProvider,
 } from "./debug";
 import { LspLaunchMode, resolveLspLaunch } from "./lspCore";
+import { formatDocument, resolveFmtCommand } from "./fmtCore";
 
 let client: LanguageClient | undefined;
 let fileWatcher: vscode.FileSystemWatcher | undefined;
 let outputChannel: vscode.OutputChannel | undefined;
 let debugOutputChannel: vscode.OutputChannel | undefined;
 let missingBinaryWarned = false;
+let fmtProvider: vscode.Disposable | undefined;
 
 function findStandaloneLspOnPath(): string | undefined {
   const locator = process.platform === "win32" ? "where.exe" : "which";
@@ -63,15 +65,53 @@ async function warnMissingBinary(command: string, reason?: string): Promise<void
   missingBinaryWarned = true;
   const detail = reason ? ` (${reason})` : "";
   const choice = await vscode.window.showWarningMessage(
-    `Keel Language Server could not start using "${command}"${detail}. Syntax highlighting remains active.`,
+    `Keel v1.2.0 Language Server could not start using "${command}"${detail}. Syntax highlighting and standalone tool guidance remain active.`,
     "Configure keel.lsp.path",
-    "Download Keel"
+    "Open Keel releases"
   );
   if (choice === "Configure keel.lsp.path") {
     await vscode.commands.executeCommand("workbench.action.openSettings", "keel.lsp.path");
-  } else if (choice === "Download Keel") {
+  } else if (choice === "Open Keel releases") {
     await vscode.env.openExternal(vscode.Uri.parse("https://github.com/keellang/keel/releases"));
   }
+}
+
+function lspHandlesFormatting(): boolean {
+  return client?.initializeResult?.capabilities.documentFormattingProvider === true;
+}
+
+function registerFmtProvider(context: vscode.ExtensionContext): void {
+  fmtProvider?.dispose();
+  fmtProvider = undefined;
+  const config = vscode.workspace.getConfiguration("keel");
+  const lspEnabled = config.get<boolean>("lsp.enabled", true);
+  if (!config.get<boolean>("fmt.enabled", true) || (lspEnabled && lspHandlesFormatting())) {
+    return;
+  }
+  fmtProvider = vscode.languages.registerDocumentFormattingEditProvider("keel", {
+    async provideDocumentFormattingEdits(document) {
+      const workspaceFolder = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath;
+      const command = resolveFmtCommand({
+        fmtPath: config.get<string>("fmt.path", ""),
+        compilerPath: config.get<string>("compiler.path", ""),
+        lspPath: config.get<string>("lsp.path", ""),
+        workspaceFolder,
+      });
+      const result = await formatDocument({
+        command,
+        cwd: workspaceFolder,
+        source: document.getText(),
+      });
+      if (!result.ok) {
+        void vscode.window.showErrorMessage(`Keel formatter failed: ${result.error}`);
+        return [];
+      }
+      const lastLine = Math.max(document.lineCount - 1, 0);
+      const end = document.lineAt(lastLine).range.end;
+      return [vscode.TextEdit.replace(new vscode.Range(new vscode.Position(0, 0), end), result.formatted)];
+    },
+  });
+  context.subscriptions.push(fmtProvider);
 }
 
 async function startClient(context: vscode.ExtensionContext): Promise<void> {
@@ -146,11 +186,13 @@ async function startClient(context: vscode.ExtensionContext): Promise<void> {
     await nextClient.start();
     missingBinaryWarned = false;
     outputChannel?.appendLine(`[keel-vscode] Started ${launch.mode} LSP: \`${cmdLine}\`.`);
+    registerFmtProvider(context);
   } catch (err) {
     client = undefined;
     const msg = err instanceof Error ? err.message : String(err);
     outputChannel?.appendLine(`[keel-vscode] Failed to start \`${cmdLine}\`: ${msg}`);
     void warnMissingBinary(launch.command, msg);
+    registerFmtProvider(context);
   }
 }
 
@@ -189,6 +231,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   );
 
   context.subscriptions.push(
+    vscode.commands.registerCommand("keel.formatDocument", async () => {
+      await vscode.commands.executeCommand("editor.action.formatDocument");
+    }),
     vscode.commands.registerCommand("keel.restartLsp", async () => {
       missingBinaryWarned = false;
       outputChannel?.appendLine("[keel-vscode] Restarting Keel Language Server...");
@@ -204,18 +249,24 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         event.affectsConfiguration("keel.lsp.mode") ||
         event.affectsConfiguration("keel.lsp.args") ||
         event.affectsConfiguration("keel.lsp.enabled") ||
-        event.affectsConfiguration("keel.compiler.path")
+        event.affectsConfiguration("keel.compiler.path") ||
+        event.affectsConfiguration("keel.fmt.enabled") ||
+        event.affectsConfiguration("keel.fmt.path")
       ) {
         missingBinaryWarned = false;
+        registerFmtProvider(context);
         await stopClient();
         await startClient(context);
       }
     })
   );
 
+  registerFmtProvider(context);
   await startClient(context);
 }
 
 export async function deactivate(): Promise<void> {
+  fmtProvider?.dispose();
+  fmtProvider = undefined;
   await stopClient();
 }

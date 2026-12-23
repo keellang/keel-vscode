@@ -1,6 +1,6 @@
 ﻿# Keel Language Support for VS Code, Cursor & Open VSX Editors
 
-TextMate syntax highlighting, bracket/comment configuration, built-in Language Server (`keel lsp`), and platform-aware native debugger integration for [Keel](https://github.com/keellang/keel) (`.keel`).
+TextMate syntax highlighting, bracket/comment configuration, standalone Language Server and formatter (`keel-lsp` and `keel-fmt`), and platform-aware native debugger integration for [Keel](https://github.com/keellang/keel) (`.keel`).
 
 ## Install
 
@@ -10,14 +10,14 @@ TextMate syntax highlighting, bracket/comment configuration, built-in Language S
 ```sh
 npm ci
 npm run package
-code --install-extension keel-lang-1.2.0.vsix
+code --install-extension keel-lang-1.2.1.vsix
 # or for Cursor:
-cursor --install-extension keel-lang-1.2.0.vsix
+cursor --install-extension keel-lang-1.2.1.vsix
 ```
 
-## Language Server (`keel lsp`)
+## Language Server (`keel-lsp`)
 
-This extension automatically launches `keel lsp` over stdio when you open a `.keel` file or a workspace containing `keel.toml`.
+Keel v1.2.0 provides standalone tools. This extension automatically launches `keel-lsp` over stdio when available and falls back to the bundled `keel lsp` mode.
 
 Supported LSP capabilities:
 - Full document sync (`didOpen`, `didChange`, `didSave`, `didClose`)
@@ -27,7 +27,12 @@ Supported LSP capabilities:
 - `textDocument/documentSymbol` (hierarchical symbol outline)
 - `textDocument/completion` (in-scope bindings, dot-triggered members, prelude types/functions, and keywords)
 
-If `keel` is not yet installed on your `PATH`, syntax highlighting remains active and the extension prompts you to configure `keel.lsp.path` or download Keel from [GitHub Releases](https://github.com/keellang/keel/releases).
+Install the standalone Keel v1.2.0 tools:
+
+    keel install --git https://github.com/keellang/keel-lsp
+    keel install --git https://github.com/keellang/keel-fmt
+
+They are also available through Homebrew, Scoop, and AUR. If the Language Server is missing, syntax highlighting and direct `keel-fmt` formatting remain active.
 
 ### Settings & Commands
 
@@ -37,7 +42,9 @@ If `keel` is not yet installed on your `PATH`, syntax highlighting remains activ
 - `keel.lsp.path` (default `""`): Path to the Language Server executable (`keel-lsp` or `keel`; leave empty for auto-detection, supports `${workspaceFolder}`).
 - `keel.lsp.args` (default `[]`): Optional extra arguments passed to standalone `keel-lsp` (leave empty for bundled `keel lsp`).
 - `keel.lsp.trace.server` (default `"off"`): Trace LSP JSON-RPC messages (`"off"`, `"messages"`, `"verbose"`).
-- **Command Palette:** `Keel: Restart Language Server` (`keel.restartLsp`).
+- `keel.fmt.enabled` (default `true`): Enable formatting through `keel-fmt` when the active Language Server does not advertise formatting.
+- `keel.fmt.path` (default `""`): Optional `keel-fmt` executable path (supports `${workspaceFolder}`; auto-detects `${KEEL_HOME:-~/.keel}/bin/keel-fmt`, tool siblings, then `PATH`).
+- **Command Palette:** `Keel: Format Document` (`keel.formatDocument`) and `Keel: Restart Language Server` (`keel.restartLsp`).
 
 ## Native Debugging
 
@@ -86,11 +93,11 @@ npm run package
 To publish manually to Open VSX (requires `OVSX_PAT` and the `keellang` namespace):
 
 ```sh
-npx ovsx publish keel-lang-1.2.0.vsix -p "$OVSX_PAT"
+npx ovsx publish keel-lang-1.2.1.vsix -p "$OVSX_PAT"
 ```
 
 Merging a commit to `main` with a new `package.json` `version` (or pushing a matching `v*` tag / running `workflow_dispatch`) runs `.github/workflows/ci-publish.yml`, which verifies the extension, checks Open VSX for that version, publishes the `.vsix` to Open VSX when `OVSX_PAT` is configured, and creates the matching `v<version>` GitHub Release. Pushes to `main` whose version is already published on Open VSX skip publishing cleanly.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT + NO CLAUDE License (MITNC-1.0, `LicenseRef-MITNC-1.0`) — see [LICENSE](LICENSE).

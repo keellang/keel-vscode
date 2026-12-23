@@ -1,8 +1,8 @@
 {
   "name": "keel-lang",
   "displayName": "Keel Language",
-  "description": "Syntax highlighting, language configuration, Language Server (keel lsp), and native debugger support for Keel (.keel).",
-  "version": "1.2.0",
+  "description": "Syntax highlighting, language configuration, standalone Language Server and formatter (keel-lsp and keel-fmt), and native debugger support for Keel (.keel).",
+  "version": "1.2.1",
   "publisher": "keellang",
   "icon": "icon.png",
   "galleryBanner": {
@@ -180,6 +180,11 @@
         "command": "keel.restartLsp",
         "title": "Restart Language Server",
         "category": "Keel"
+      },
+      {
+        "command": "keel.formatDocument",
+        "title": "Format Document",
+        "category": "Keel"
       }
     ],
     "configuration": {
@@ -266,6 +271,16 @@
           "type": "boolean",
           "default": false,
           "description": "Automatically stop at program entry when launching a Keel debug session."
+        },
+        "keel.fmt.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Keel document formatting via `keel-fmt` when the Language Server does not provide formatting."
+        },
+        "keel.fmt.path": {
+          "type": "string",
+          "default": "",
+          "description": "Optional path to `keel-fmt`. Supports `${workspaceFolder}`. When empty, detects `${KEEL_HOME:-~/.keel}/bin/keel-fmt`, a sibling of `keel` or `keel-lsp`, then `PATH`."
         }
       }
     }
@@ -278,7 +293,8 @@
     "test:lsp": "node scripts/smoke-lsp.mjs",
     "test:lsp-config": "node scripts/test-lsp-config.mjs",
     "test:debug": "node scripts/test-debug.mjs",
-    "test": "npm run test:debug && npm run test:lsp-config"
+    "test": "npm run test:debug && npm run test:lsp-config && npm run test:fmt-config",
+    "test:fmt-config": "node scripts/test-fmt-config.mjs"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
@@ -291,7 +307,7 @@
     "ovsx": "^0.10.0",
     "typescript": "^5.7.0"
   },
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://keellang.github.io",
   "repository": {
     "type": "git",
