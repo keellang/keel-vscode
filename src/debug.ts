@@ -39,6 +39,7 @@ function findOnPath(command: string): string | undefined {
     const out = execFileSync(locator, [command], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000,
     });
     const first = out
       .split(/\r?\n/)
@@ -62,6 +63,7 @@ function findMacLldbDap(): string | undefined {
       const resolved = execFileSync("xcrun", ["-f", tool], {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
+        timeout: 5000,
       }).trim();
       if (resolved && fs.existsSync(resolved)) {
         return resolved;
@@ -125,6 +127,7 @@ function detectGdb(configuredPath?: string): { path?: string; supportsDap?: bool
     const versionOut = execFileSync(gdbPath, ["--version"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000,
     });
     const m = versionOut.match(/\b(\d+)\.(\d+)/);
     const major = m ? Number.parseInt(m[1], 10) : 0;

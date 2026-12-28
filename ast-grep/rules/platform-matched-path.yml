@@ -1,0 +1,16 @@
+id: ts-platform-matched-path
+language: typescript
+severity: error
+files:
+  - "src/fmtCore.ts"
+  - "src/lspCore.ts"
+  - "src/debugCore.ts"
+message: "Use platform-matched `path.win32` / `path.posix` instead of host-dependent `path.join`/`path.dirname`/`path.resolve`"
+note: "Core path resolvers take an explicit `platform` argument and are unit-tested cross-platform (see commit cd5ffa0)."
+rule:
+  any:
+    - pattern: path.join($$$)
+    - pattern: path.dirname($$$)
+    - pattern: path.basename($$$)
+    - pattern: path.resolve($$$)
+    - pattern: path.isAbsolute($$$)

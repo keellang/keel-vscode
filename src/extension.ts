@@ -30,6 +30,7 @@ function findStandaloneLspOnPath(): string | undefined {
       const out = execFileSync(locator, [name], {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
+        timeout: 5000,
       });
       const first = out
         .split(/\r?\n/)
