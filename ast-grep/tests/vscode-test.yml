@@ -1,17 +1,25 @@
 id: ts-execfilesync-require-timeout
 valid:
   - 'execFileSync("which", ["keel"], { encoding: "utf8", timeout: 5000 })'
+  - 'execFileSync("which", ["keel"], { encoding: "utf8", timeout })'
+  - 'cp.execFileSync("which", ["keel"], { timeout: 5000 })'
 invalid:
   - 'execFileSync("which", ["keel"], { encoding: "utf8" })'
   - 'execFileSync("which", ["keel"])'
+  - 'execFileSync("which", ["keel"], { timeout: 0 })'
+  - 'execFileSync("which", ["keel"], { timeout: -1 })'
+  - 'cp.execFileSync("which", ["keel"], { encoding: "utf8" })'
 ---
 id: ts-no-spawn-shell-true
 valid:
   - 'spawn("keel", ["--version"], { windowsHide: true })'
   - 'spawn("keel", ["--version"], { shell: false })'
+  - 'cp.spawn("keel", ["--version"], { windowsHide: true })'
 invalid:
   - 'spawn("keel", ["--version"], { shell: true })'
   - 'execFileSync("keel", ["--version"], { shell: true, timeout: 5000 })'
+  - 'child_process.spawn("keel", ["--version"], { shell: true })'
+  - 'cp.execFile("keel", ["--version"], { shell: true })'
 ---
 id: ts-platform-matched-path
 valid:

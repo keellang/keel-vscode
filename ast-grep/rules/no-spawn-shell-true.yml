@@ -9,6 +9,9 @@ rule:
     - pattern: spawn($$$)
     - pattern: execFile($$$)
     - pattern: execFileSync($$$)
+    - pattern: $CP.spawn($$$)
+    - pattern: $CP.execFile($$$)
+    - pattern: $CP.execFileSync($$$)
   has:
     field: arguments
     has:

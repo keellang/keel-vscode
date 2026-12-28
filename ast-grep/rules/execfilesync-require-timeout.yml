@@ -3,17 +3,35 @@ language: typescript
 severity: error
 files:
   - "src/**/*.ts"
-message: "execFileSync() must pass a `timeout` option to avoid hanging VS Code extension activation"
+message: "execFileSync() must pass a positive `timeout` option to avoid hanging VS Code extension activation"
 note: "Pass `{ encoding: \"utf8\", timeout: 5000, ... }` so stalled PATH/debugger probes cannot freeze the extension host."
 rule:
-  pattern: execFileSync($$$)
+  any:
+    - pattern: execFileSync($$$)
+    - pattern: $CP.execFileSync($$$)
   has:
     field: arguments
-    not:
-      has:
-        kind: object
-        has:
-          kind: pair
+    any:
+      - not:
           has:
-            field: key
-            regex: "^timeout$"
+            kind: object
+            any:
+              - has:
+                  kind: pair
+                  has:
+                    field: key
+                    regex: "^timeout$"
+              - has:
+                  kind: shorthand_property_identifier
+                  regex: "^timeout$"
+      - has:
+          kind: object
+          has:
+            kind: pair
+            all:
+              - has:
+                  field: key
+                  regex: "^timeout$"
+              - has:
+                  field: value
+                  regex: "^(?:0|-.*|undefined|null)$"
