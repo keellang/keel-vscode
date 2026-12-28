@@ -1,0 +1,24 @@
+id: ts-no-spawn-shell-true
+language: typescript
+severity: error
+files:
+  - "src/**/*.ts"
+message: "Do not pass `shell: true` to child_process spawn/execFile (argument/path injection risk on Windows)"
+rule:
+  any:
+    - pattern: spawn($$$)
+    - pattern: execFile($$$)
+    - pattern: execFileSync($$$)
+  has:
+    field: arguments
+    has:
+      kind: object
+      has:
+        kind: pair
+        all:
+          - has:
+              field: key
+              regex: "^shell$"
+          - has:
+              field: value
+              kind: "true"

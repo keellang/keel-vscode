@@ -1,0 +1,19 @@
+id: ts-execfilesync-require-timeout
+language: typescript
+severity: error
+files:
+  - "src/**/*.ts"
+message: "execFileSync() must pass a `timeout` option to avoid hanging VS Code extension activation"
+note: "Pass `{ encoding: \"utf8\", timeout: 5000, ... }` so stalled PATH/debugger probes cannot freeze the extension host."
+rule:
+  pattern: execFileSync($$$)
+  has:
+    field: arguments
+    not:
+      has:
+        kind: object
+        has:
+          kind: pair
+          has:
+            field: key
+            regex: "^timeout$"

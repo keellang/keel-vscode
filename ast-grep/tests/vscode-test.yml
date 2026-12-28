@@ -1,0 +1,22 @@
+id: ts-execfilesync-require-timeout
+valid:
+  - 'execFileSync("which", ["keel"], { encoding: "utf8", timeout: 5000 })'
+invalid:
+  - 'execFileSync("which", ["keel"], { encoding: "utf8" })'
+  - 'execFileSync("which", ["keel"])'
+---
+id: ts-no-spawn-shell-true
+valid:
+  - 'spawn("keel", ["--version"], { windowsHide: true })'
+  - 'spawn("keel", ["--version"], { shell: false })'
+invalid:
+  - 'spawn("keel", ["--version"], { shell: true })'
+  - 'execFileSync("keel", ["--version"], { shell: true, timeout: 5000 })'
+---
+id: ts-platform-matched-path
+valid:
+  - 'const p = platform === "win32" ? path.win32 : path.posix; p.join(a, b)'
+  - 'path.posix.basename(x)'
+invalid:
+  - 'path.join(a, b)'
+  - 'path.dirname(p)'
